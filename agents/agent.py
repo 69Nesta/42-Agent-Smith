@@ -1,3 +1,5 @@
+import os
+
 import dspy
 
 from agents.utils.models import Provider
@@ -16,6 +18,7 @@ class Agent:
     provider: Provider
     model: str
     agent: dspy.Predict
+    lm: dspy.LM
     history: str
 
     def __init__(
@@ -25,17 +28,13 @@ class Agent:
     ) -> None:
         self.provider = provider
         self.model = model
+
         self.agent = dspy.Predict(AgentSignature)
         self.history = ""
 
-        lm = dspy.LM(
+        self.lm = dspy.LM(
             f"{self.provider.provider_name}/{self.model}",
-            api_key=self.provider.api_key,
-        )
-
-        dspy.configure(
-            lm=lm,
-            adapter=dspy.ChatAdapter(),
+            api_key=os.environ.get(self.provider.api_key),
         )
 
     def clear_history(self) -> None:
@@ -45,11 +44,14 @@ class Agent:
         self.history += "\n" + value
 
     def call(self, question: str) -> dspy.Prediction:
-        result = self.agent(
-            question=question,
-            history=self.history
-        )
+        with dspy.context(lm=self.lm, adapter=dspy.ChatAdapter()):
+            result = self.agent(
+                question=question,
+                history=self.history
+            )
 
         self.add_history(question)
+
+        # TODO: add to history result after sandbox execution
 
         return result

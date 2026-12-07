@@ -5,11 +5,13 @@ from agents.utils.models import Provider
 
 load_dotenv()
 
+provider = Provider(
+    api_key="OPENROUTER_API_KEY",
+    provider_name="openrouter"
+)
+
 agent = Agent(
-        provider=Provider(
-            api_key="OPENROUTER_API_KEY",
-            provider_name="openrouter"
-        ),
+        provider=provider,
         model="nvidia/nemotron-3-ultra-550b-a55b:free",
     )
 
