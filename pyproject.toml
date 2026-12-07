@@ -6,5 +6,6 @@ readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
     "dspy[litellm]>=3.5.0",
+    "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
 ]

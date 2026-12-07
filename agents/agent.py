@@ -1,5 +1,7 @@
 import dspy
 
+from agents.utils.models import Provider
+
 
 class AgentSignature(dspy.Signature):
     """You are an AI assistant. Answer in natural language.
@@ -11,27 +13,24 @@ class AgentSignature(dspy.Signature):
     response: str = dspy.OutputField()
 
 class Agent:
-    provider: str
+    provider: Provider
     model: str
-    api_key: str
     agent: dspy.Predict
     history: str
 
     def __init__(
         self,
-        provider: str,
+        provider: Provider,
         model: str,
-        api_key: str,
     ) -> None:
         self.provider = provider
         self.model = model
-        self.api_key = api_key
         self.agent = dspy.Predict(AgentSignature)
         self.history = ""
 
         lm = dspy.LM(
-            f"{self.provider}/{self.model}",
-            api_key=self.api_key,
+            f"{self.provider.provider_name}/{self.model}",
+            api_key=self.provider.api_key,
         )
 
         dspy.configure(
