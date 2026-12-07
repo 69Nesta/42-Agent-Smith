@@ -15,11 +15,11 @@ class AgentSignature(dspy.Signature):
     response: str = dspy.OutputField()
 
 class Agent:
-    provider: Provider
-    model: str
     agent: dspy.Predict
-    lm: dspy.LM
+    provider: Provider
     history: str
+    lm: dspy.LM
+    model: str
 
     def __init__(
         self,
@@ -49,6 +49,8 @@ class Agent:
                 question=question,
                 history=self.history
             )
+
+        # TODO handle invalid key: dspy.utils.exceptions.LMAuthError
 
         self.add_history(question)
 

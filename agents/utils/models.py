@@ -42,3 +42,8 @@ class Provider(BaseModel):
         prefix = f"{self.provider_name}/"
         self.model_list = sorted({m.removeprefix(prefix) for m in models})
         return self
+
+
+class AgentConfig(BaseModel):
+    provider: str
+    model: str

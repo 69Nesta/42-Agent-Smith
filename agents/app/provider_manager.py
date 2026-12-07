@@ -1,3 +1,5 @@
+import json
+
 from agents.utils.models import Provider
 
 
@@ -23,3 +25,11 @@ class ProviderManager:
                 self.actual_provider = self.providers[0]
             else:
                 self.actual_provider = None
+
+    @classmethod
+    def from_file(cls, file_path: str) -> ProviderManager:
+        manager = cls()
+        with open(file_path) as file:
+            for data in json.load(file):
+                manager.add_provider(Provider(**data))
+        return manager
