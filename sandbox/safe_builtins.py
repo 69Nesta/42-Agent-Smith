@@ -1,5 +1,3 @@
-import builtins
-from typing import Any
 
 SAFE_BUILTINS: list[str] = [
     # types / conversions
@@ -19,6 +17,3 @@ SAFE_BUILTINS: list[str] = [
     # needed for `class` statements
     "__build_class__",
 ]
-
-def build_builtins() -> dict[str, Any]:
-    return {name: getattr(builtins, name) for name in SAFE_BUILTINS}

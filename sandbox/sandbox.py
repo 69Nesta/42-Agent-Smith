@@ -1,16 +1,21 @@
+import builtins
 import sys
 import traceback
+from collections.abc import Mapping, Sequence
 from contextlib import redirect_stderr, redirect_stdout
+from fnmatch import fnmatch
 from io import StringIO
-from typing import ClassVar
+from types import ModuleType
+from typing import Any, ClassVar
 
-from .safe_builtins import build_builtins
+from .safe_builtins import SAFE_BUILTINS
 from .sandbox_config import SandboxConfig
 
 
 class Sandbox:
     FILENAME: ClassVar[str] = "<sandbox>"
     config: SandboxConfig
+    namespace: dict[str, Any]
 
     def __init__(
         self,
@@ -18,10 +23,41 @@ class Sandbox:
     ) -> None:
         self.config = config or SandboxConfig()
 
-        self.namespace: dict = {
-            '__builtins__': build_builtins(),
+        self.namespace = {
+            '__builtins__': self._build_builtins(),
             '__name__': '__sandbox__',
         }
+
+    def _build_builtins(self) -> dict[str, Any]:
+        _builtins: dict[str, Any] = {
+            name: getattr(builtins, name) for name in SAFE_BUILTINS
+        }
+        def safe_import(
+            name: str,
+            globals: Mapping[str, object] | None = None,
+            locals: Mapping[str, object] | None = None,
+            fromlist: Sequence[str] | None = (),
+            level: int = 0
+        ) -> ModuleType:
+            is_allowed: bool = any(
+                fnmatch(name, pattern)
+                for pattern in self.config.authorized_imports
+            )
+            if not is_allowed:
+                raise ImportError(f'Blocked import of {name}')
+            return __import__(
+                name,
+                globals=globals,
+                locals=locals,
+                fromlist=fromlist,
+                level=level
+            )
+
+        _builtins.update({
+            '__import__': safe_import
+        })
+        return _builtins
+
 
     def start(self) -> None:
         pass
@@ -47,7 +83,7 @@ class Sandbox:
         etype, exc, tb = sys.exc_info()
         while tb is not None and tb.tb_frame.f_code.co_filename != self.FILENAME:
             tb = tb.tb_next
-        return "".join(traceback.format_exception(etype, exc, tb))
+        return ''.join(traceback.format_exception(etype, exc, tb))
 
     def stop(self) -> None:
         pass

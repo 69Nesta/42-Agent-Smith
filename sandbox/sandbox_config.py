@@ -1,3 +1,6 @@
+from pathlib import Path
+
+from json5 import loads
 from pydantic import BaseModel, Field
 
 
@@ -23,3 +26,8 @@ class SandboxConfig(BaseModel):
     ])
     max_execution_time_seconds: int = 30
     max_memory_mb: int = 512
+
+    @classmethod
+    def from_json_file(cls, path: str | Path) -> SandboxConfig:
+        data = loads(Path(path).read_text())
+        return cls.model_validate(data)
