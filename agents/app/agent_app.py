@@ -23,12 +23,11 @@ class AgentApp:
         )
 
     def call(self, question: str) -> dspy.Prediction:
-        if self._is_operational():
-            return cast(Agent, self.agent_manager.actual_agent).call(question)
+        self._check_operational()
+        return cast(Agent, self.agent_manager.actual_agent).call(question)
 
-    def _is_operational(self) -> bool:
-        if self.agent_manager.actual_agent:
-            return True
-        raise AgentError("No agent configuredf")
+    def _check_operational(self) -> None:
+        if self.agent_manager.actual_agent is None:
+            raise AgentError("No agent configuredf")
 
     def run(self) -> None: ...
