@@ -1,12 +1,15 @@
+from pathlib import Path
 from typing import cast
 
 import dspy
 
-from agents.agent import Agent
-from agents.app.agent_manager import AgentManager
-from agents.app.provider_manager import ProviderManager
-from agents.errors import AgentError
-from agents.utils.models import HistoryEntry
+from ..agent import Agent
+from ..errors import AgentError
+from ..utils.models import HistoryEntry
+from .agent_manager import AgentManager
+from .provider_manager import ProviderManager
+
+_PKG_DIR = Path(__file__).resolve().parent.parent
 
 
 class AgentApp:
@@ -16,8 +19,8 @@ class AgentApp:
 
     def __init__(
         self,
-        providers_config: str = "agents/default_providers_config.json",
-        agents_config: str = "agents/default_agents_config.json",
+        providers_config: str | Path = _PKG_DIR / "default_providers_config.json",
+        agents_config: str | Path = _PKG_DIR / "default_agents_config.json",
     ) -> None:
         self.provider_manager = ProviderManager.from_file(providers_config)
         self.agent_manager = AgentManager.from_file(

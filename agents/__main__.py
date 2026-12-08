@@ -1,9 +1,9 @@
 from dotenv import load_dotenv
 
-from agents.app.agent_app import AgentApp
-from agents.app.agent_manager import AgentManager
-from agents.errors import AgentError, ApiKeyError, ProviderError
-from agents.utils.models import HistoryEntry, Provider
+from .app.agent_app import AgentApp
+from .app.agent_manager import AgentManager
+from .errors import AgentError, ApiKeyError, ProviderError
+from .utils.models import HistoryEntry, Provider
 
 
 def test_load_app() -> AgentApp:

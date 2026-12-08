@@ -1,9 +1,10 @@
 import json
+from pathlib import Path
 
-from agents.agent import Agent
-from agents.app.provider_manager import ProviderManager
-from agents.errors import ProviderError
-from agents.utils.models import AgentConfig
+from ..agent import Agent
+from ..errors import ProviderError
+from ..utils.models import AgentConfig
+from .provider_manager import ProviderManager
 
 
 class AgentManager:
@@ -31,7 +32,7 @@ class AgentManager:
 
     @classmethod
     def from_file(
-        cls, file_path: str, provider_manager: ProviderManager
+        cls, file_path: str | Path, provider_manager: ProviderManager
     ) -> AgentManager:
         providers = {p.provider_name: p for p in provider_manager.providers}
         manager = cls()

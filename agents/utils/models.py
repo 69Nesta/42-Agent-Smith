@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import litellm
 from pydantic import BaseModel, field_validator, model_validator
 
-from agents.errors import ApiKeyError, ProviderError
+from ..errors import ApiKeyError, ProviderError
 
 
 class Provider(BaseModel):

@@ -2,7 +2,7 @@ import os
 
 import dspy
 
-from agents.utils.models import Provider
+from .utils.models import Provider
 
 
 class AgentSignature(dspy.Signature):

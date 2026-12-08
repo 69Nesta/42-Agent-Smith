@@ -1,6 +1,7 @@
 import json
+from pathlib import Path
 
-from agents.utils.models import Provider
+from ..utils.models import Provider
 
 
 class ProviderManager:
@@ -27,7 +28,7 @@ class ProviderManager:
                 self.actual_provider = None
 
     @classmethod
-    def from_file(cls, file_path: str) -> ProviderManager:
+    def from_file(cls, file_path: str | Path) -> ProviderManager:
         manager = cls()
         with open(file_path) as file:
             for data in json.load(file):
