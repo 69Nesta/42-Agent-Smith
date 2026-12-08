@@ -11,8 +11,8 @@ class Utils:
         lst = finditer(r"```([\s\S]*?)```", txt)
         for element in lst:
             lst_context.append((element.group(1), element.start(1), element.end(1)))
-        for context, fc, lc in lst_context:
-            s_language = search(r"^\S+", context)
+        for content, fc, lc in lst_context:
+            s_language = search(r"^\S+", content)
             if not s_language:
                 language = "text"
             else:
@@ -22,7 +22,7 @@ class Utils:
                     language=language,
                     first_character_index=fc,
                     last_character_index=lc,
-                    context=context,
+                    content=content,
                 )
             )
         return lst_block
