@@ -45,12 +45,10 @@ class AgentApp:
 
         self.history.append(HistoryEntry("user", question))
 
-        codes = [
-            c for c in Utils.extract_code(result.response) if c.language == "python"
-        ]
+        codes = [c for c in Utils.extract_code(result) if c.language == "python"]
 
         response = Utils.format_output(
-            result.response, [(c, self.sandbox.execute(c.content)) for c in codes]
+            result, [(c, self.sandbox.execute(c.content)) for c in codes]
         )
 
         self.history.append(HistoryEntry(agent.model, response))
