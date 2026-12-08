@@ -1,4 +1,5 @@
 import os
+from dataclasses import dataclass
 
 import litellm
 from pydantic import BaseModel, field_validator, model_validator
@@ -45,3 +46,9 @@ class Provider(BaseModel):
 class AgentConfig(BaseModel):
     provider: str
     model: str
+
+
+@dataclass
+class HistoryEntry:
+    author: str
+    content: str

@@ -18,7 +18,6 @@ class AgentSignature(dspy.Signature):
 class Agent:
     agent: dspy.Predict
     provider: Provider
-    history: str
     lm: dspy.LM
     model: str
 
@@ -31,27 +30,16 @@ class Agent:
         self.model = model
 
         self.agent = dspy.Predict(AgentSignature)
-        self.history = ""
 
         self.lm = dspy.LM(
             f"{self.provider.provider_name}/{self.model}",
             api_key=os.environ.get(self.provider.api_key),
         )
 
-    def clear_history(self) -> None:
-        self.history = ""
-
-    def add_history(self, value: str) -> None:
-        self.history += "\n" + value
-
-    def call(self, question: str) -> dspy.Prediction:
+    def call(self, question: str, history: str = "") -> dspy.Prediction:
         with dspy.context(lm=self.lm, adapter=dspy.ChatAdapter()):
-            result = self.agent(question=question, history=self.history)
+            result = self.agent(question=question, history=history)
 
         # TODO handle invalid key: dspy.utils.exceptions.LMAuthError
-
-        self.add_history(question)
-
-        # TODO: add to history result after sandbox execution
 
         return result
