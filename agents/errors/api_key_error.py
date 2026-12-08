@@ -1,4 +1,4 @@
-from agents.errors.provider_error import ProviderError
+from .provider_error import ProviderError
 
 
 class ApiKeyError(ProviderError):

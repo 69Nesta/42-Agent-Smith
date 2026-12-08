@@ -1,29 +1,35 @@
+from pathlib import Path
 from typing import cast
 
-import dspy
+from sandbox import Sandbox
+from utils import Utils
 
-from agents.agent import Agent
-from agents.app.agent_manager import AgentManager
-from agents.app.provider_manager import ProviderManager
-from agents.errors import AgentError
-from agents.utils.models import HistoryEntry
+from ..agent import Agent
+from ..errors import AgentError
+from ..utils.models import HistoryEntry
+from .agent_manager import AgentManager
+from .provider_manager import ProviderManager
+
+_PKG_DIR = Path(__file__).resolve().parent.parent
 
 
 class AgentApp:
     provider_manager: ProviderManager
     agent_manager: AgentManager
     history: list[HistoryEntry]
+    sandbox: Sandbox
 
     def __init__(
         self,
-        providers_config: str = "agents/default_providers_config.json",
-        agents_config: str = "agents/default_agents_config.json",
+        providers_config: str | Path = _PKG_DIR / "default_providers_config.json",
+        agents_config: str | Path = _PKG_DIR / "default_agents_config.json",
     ) -> None:
         self.provider_manager = ProviderManager.from_file(providers_config)
         self.agent_manager = AgentManager.from_file(
             agents_config, self.provider_manager
         )
         self.history = []
+        self.sandbox = Sandbox()
 
     def clear_history(self) -> None:
         self.history = []
@@ -31,7 +37,7 @@ class AgentApp:
     def _format_history(self) -> str:
         return "\n".join(f"[{e.author}] {e.content}" for e in self.history)
 
-    def call(self, question: str) -> dspy.Prediction:
+    def call(self, question: str) -> str:
         self._check_operational()
         agent = cast(Agent, self.agent_manager.actual_agent)
 
@@ -39,10 +45,16 @@ class AgentApp:
 
         self.history.append(HistoryEntry("user", question))
 
-        # TODO: edit with the result to history after sandbox execution
+        codes = [
+            c for c in Utils.extract_code(result.response) if c.language == "python"
+        ]
 
-        self.history.append(HistoryEntry(agent.model, result.response))
-        return result
+        response = Utils.format_output(
+            result.response, [(c, self.sandbox.execute(c.content)) for c in codes]
+        )
+
+        self.history.append(HistoryEntry(agent.model, response))
+        return response
 
     def _check_operational(self) -> None:
         if self.agent_manager.actual_agent is None:
