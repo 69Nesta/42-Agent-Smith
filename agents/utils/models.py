@@ -27,14 +27,12 @@ class Provider(BaseModel):
 
     @model_validator(mode="after")
     def load_models(self) -> Provider:
-        try:
-            models = litellm.get_valid_models(
-                check_provider_endpoint=True,
-                custom_llm_provider=self.provider_name,
-                api_key=os.environ[self.api_key],
-            )
-        except Exception:
-            models = []
+        models = litellm.get_valid_models(
+            check_provider_endpoint=True,
+            custom_llm_provider=self.provider_name,
+            api_key=os.environ[self.api_key],
+        )
+        models = []
 
         if not models:
             models = list(litellm.models_by_provider.get(self.provider_name, []))

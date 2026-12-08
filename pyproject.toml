@@ -9,3 +9,20 @@ dependencies = [
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
 ]
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.40.2",
+    "ruff>=0.17.6",
+]
+
+[tool.ruff]
+target-version = "py314"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N"]
+
+[tool.basedpyright]
+include = ["."]
+pythonVersion = "3.14"
+typeCheckingMode = "standard"

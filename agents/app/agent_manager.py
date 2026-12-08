@@ -40,8 +40,6 @@ class AgentManager:
                 config = AgentConfig(**data)
                 provider = providers.get(config.provider)
                 if provider is None:
-                    raise ProviderError(
-                        f"Provider '{config.provider}' not configured"
-                    )
+                    raise ProviderError(f"Provider '{config.provider}' not configured")
                 manager.add_agent(Agent(provider=provider, model=config.model))
         return manager

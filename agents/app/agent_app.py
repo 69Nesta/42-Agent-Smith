@@ -1,10 +1,14 @@
+from typing import cast
+
 import dspy
 
+from agents.agent import Agent
 from agents.app.agent_manager import AgentManager
 from agents.app.provider_manager import ProviderManager
+from agents.errors import AgentError
 
 
-class App:
+class AgentApp:
     provider_manager: ProviderManager
     agent_manager: AgentManager
 
@@ -18,11 +22,13 @@ class App:
             agents_config, self.provider_manager
         )
 
-    def ask(self, question: str) -> dspy.Prediction:
-        agent = self.agent_manager.actual_agent
-        if agent is None:
-            raise RuntimeError("No agent configured")
-        return agent.call(question)
+    def call(self, question: str) -> dspy.Prediction:
+        if self._is_operational():
+            return cast(Agent, self.agent_manager.actual_agent).call(question)
 
-    def run(self) -> None:
-        ...
+    def _is_operational(self) -> bool:
+        if self.agent_manager.actual_agent:
+            return True
+        raise AgentError("No agent configuredf")
+
+    def run(self) -> None: ...

@@ -1,10 +1,10 @@
 from dotenv import load_dotenv
 
-from agents.app.app import App
+from agents.app.agent_app import AgentApp
 
 load_dotenv()
 
-app = App()
+app = AgentApp()
 
 # provider = Provider(
 #     api_key="OPENROUTER_API_KEY",

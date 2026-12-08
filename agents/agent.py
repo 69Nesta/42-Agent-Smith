@@ -14,6 +14,7 @@ class AgentSignature(dspy.Signature):
     history: str = dspy.InputField()
     response: str = dspy.OutputField()
 
+
 class Agent:
     agent: dspy.Predict
     provider: Provider
@@ -45,10 +46,7 @@ class Agent:
 
     def call(self, question: str) -> dspy.Prediction:
         with dspy.context(lm=self.lm, adapter=dspy.ChatAdapter()):
-            result = self.agent(
-                question=question,
-                history=self.history
-            )
+            result = self.agent(question=question, history=self.history)
 
         # TODO handle invalid key: dspy.utils.exceptions.LMAuthError
 
