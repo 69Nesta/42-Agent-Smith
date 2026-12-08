@@ -1,7 +1,8 @@
 from pathlib import Path
 from typing import cast
 
-import dspy
+from sandbox import Sandbox
+from utils import Utils
 
 from ..agent import Agent
 from ..errors import AgentError
@@ -16,6 +17,7 @@ class AgentApp:
     provider_manager: ProviderManager
     agent_manager: AgentManager
     history: list[HistoryEntry]
+    sandbox: Sandbox
 
     def __init__(
         self,
@@ -27,6 +29,7 @@ class AgentApp:
             agents_config, self.provider_manager
         )
         self.history = []
+        self.sandbox = Sandbox()
 
     def clear_history(self) -> None:
         self.history = []
@@ -34,7 +37,7 @@ class AgentApp:
     def _format_history(self) -> str:
         return "\n".join(f"[{e.author}] {e.content}" for e in self.history)
 
-    def call(self, question: str) -> dspy.Prediction:
+    def call(self, question: str) -> str:
         self._check_operational()
         agent = cast(Agent, self.agent_manager.actual_agent)
 
@@ -42,10 +45,16 @@ class AgentApp:
 
         self.history.append(HistoryEntry("user", question))
 
-        # TODO: edit with the result to history after sandbox execution
+        codes = [
+            c for c in Utils.extract_code(result.response) if c.language == "python"
+        ]
 
-        self.history.append(HistoryEntry(agent.model, result.response))
-        return result
+        response = Utils.format_output(
+            result.response, [(c, self.sandbox.execute(c.content)) for c in codes]
+        )
+
+        self.history.append(HistoryEntry(agent.model, response))
+        return response
 
     def _check_operational(self) -> None:
         if self.agent_manager.actual_agent is None:

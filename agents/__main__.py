@@ -65,10 +65,20 @@ def test_history(app: AgentApp) -> None:
 
 def test_call(app: AgentApp) -> None:
     result = app.call("Say only the word 'pong'.")
-    print(f"[OK] call response: {result.response!r}")
+    print(f"[OK] call response: {result!r}")
     result = app.call("What did I ask you just before?")
-    print(f"[OK] call with history: {result.response!r}")
+    print(f"[OK] call with history: {result!r}")
     assert len(app.history) == 4
+
+
+def test_sandbox_link(app: AgentApp) -> None:
+    app.clear_history()
+    result = app.call(
+        "Write a short Python script that prints check if a word is a palindrome"
+    )
+    print(f"[OK] sandbox call response: {result}")
+    assert "Sandbox execution output:" in result, "python code not sent to sandbox"
+    print("[OK] python code routed to sandbox")
 
 
 if __name__ == "__main__":
@@ -81,3 +91,4 @@ if __name__ == "__main__":
     test_agent_manager(app)
     test_history(app)
     test_call(app)
+    test_sandbox_link(app)
