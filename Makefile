@@ -3,12 +3,6 @@ PYTHON		= $(UV_RUN) python3
 RUFF		= $(UV_RUN) ruff
 PYRIGHT		= $(UV_RUN) basedpyright
 
-SRC			= agents
-ARGS		?=
-
-run: install
-	@$(PYTHON) -B -m $(SRC) $(ARGS)
-
 install:
 	uv sync
 
