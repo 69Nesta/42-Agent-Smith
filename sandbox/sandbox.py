@@ -22,7 +22,7 @@ class Sandbox:
 
         self.namespace = {
             "__builtins__": self._build_builtins(),
-            "__name__": "__sandbox__",
+            "__name__": "__main__",
         }
 
     def _build_builtins(self) -> dict[str, Any]:
