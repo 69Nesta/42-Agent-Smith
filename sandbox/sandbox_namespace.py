@@ -49,7 +49,7 @@ class Namespace:
             fnmatch(name, pattern) for pattern in self.config.authorized_imports
         )
         if not is_allowed:
-            raise ImportError(f"Blocked import of {name}")
+            raise ImportError(f"Blocked import of {name!r} in Sandbox")
         return __import__(
             name, globals=globals, locals=locals, fromlist=fromlist, level=level
         )
