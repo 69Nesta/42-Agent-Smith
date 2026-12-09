@@ -20,12 +20,12 @@ class SandboxCore:
     def start(self) -> None:
         pass
 
-    def execute(self, code: str, file: str = FILENAME) -> tuple[str, str]:
+    def execute(self, code: str, filename: str = FILENAME) -> tuple[str, str]:
         stdout: StringIO = StringIO()
         stderr: StringIO = StringIO()
 
         try:
-            compiled = compile(code, self.FILENAME, "exec")
+            compiled = compile(code, filename, "exec")
         except SyntaxError as e:
             return "", "".join(traceback.format_exception_only(type(e), e))
 

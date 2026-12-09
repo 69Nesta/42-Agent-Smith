@@ -15,10 +15,17 @@ try:
 except ImportError:  # e.g. Windows without pyreadline
     readline = None
 
+# macOS ships Python's readline backed by libedit, which mishandles the
+# \001...\002 markers: it emits every escape code before the visible prompt,
+# so the trailing RESET wipes the color. Only GNU readline needs them.
+_GNU_READLINE: bool = readline is not None and "libedit" not in (
+    readline.__doc__ or ""
+)
+
 
 def _rl_escape(code: object) -> str:
-    """Mark an ANSI code as zero-width so readline measures the prompt right."""
-    return f"\001{code}\002" if readline else str(code)
+    """Mark an ANSI code as zero-width so GNU readline measures the prompt right."""
+    return f"\001{code}\002" if _GNU_READLINE else str(code)
 
 
 class SandboxInteractive(SandboxCore):
