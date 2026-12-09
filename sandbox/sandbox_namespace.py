@@ -28,9 +28,7 @@ class Namespace:
             name: getattr(builtins, name) for name in SAFE_BUILTINS
         }
 
-        _builtins.update({
-            '__import__': self._safe_import
-        })
+        _builtins.update({"__import__": self._safe_import})
         return _builtins
 
     def _build_ns(self) -> dict[str, Any]:
@@ -51,7 +49,7 @@ class Namespace:
             fnmatch(name, pattern) for pattern in self.config.authorized_imports
         )
         if not is_allowed:
-            raise ImportError(f'Blocked import of {name}')
+            raise ImportError(f"Blocked import of {name}")
         return __import__(
             name, globals=globals, locals=locals, fromlist=fromlist, level=level
         )

@@ -10,6 +10,7 @@ class Colors(Enum):
     terminal output. Converting the enum to string returns the raw escape
     sequence.
     """
+
     RESET = "\033[0m"
 
     BLACK = "\033[30m"

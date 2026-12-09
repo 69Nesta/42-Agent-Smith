@@ -64,5 +64,5 @@ SAFE_BUILTINS: list[str] = [
     # needed for `class` statements
     "__build_class__",
     # needed for interactive
-    "exit"
+    "exit",
 ]
