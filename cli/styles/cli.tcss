@@ -1,0 +1,32 @@
+Screen { background: $background; }
+#chat { height: 1fr; padding: 1 2; }
+#welcome { color: $text-muted; margin-bottom: 1; }
+UserMessage {
+    border-left: thick $primary;
+    background: $boost;
+    padding: 0 1;
+    margin: 1 0 0 0;
+}
+AgentMessage {
+    height: auto;
+    border-left: thick $secondary;
+    padding: 0 1;
+    margin: 1 0 0 0;
+}
+CodeBlock { height: auto; margin: 0 0 1 0; background: $boost; }
+.code-header { height: 1; background: $panel; padding: 0 1; }
+.code-lang { width: 1fr; color: $text-muted; }
+.code-copy { width: auto; color: $accent; }
+.code-copy:hover { color: $text; text-style: bold; }
+.code-body { padding: 0 1; }
+CodeBlock.collapsed .code-body { max-height: 15; overflow: hidden; }
+.code-toggle { color: $accent; padding: 0 1; }
+.code-toggle:hover { text-style: bold underline; }
+ErrorMessage {
+    border-left: thick $error;
+    color: $error;
+    padding: 0 1;
+    margin: 1 0 0 0;
+}
+LoadingIndicator { height: 1; margin-top: 1; }
+#prompt { margin: 0 1; border: tall $primary; }
