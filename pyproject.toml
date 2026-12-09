@@ -5,6 +5,7 @@ description = "Agent Smith - 42 Common Core - Milestone 5"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "json5>=0.17.3",
     "litellm>=1.112.2",
     "pydantic>=2.14.4",
     "python-dotenv>=1.2.4",
