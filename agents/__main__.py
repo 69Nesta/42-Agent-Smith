@@ -76,7 +76,8 @@ def test_call(app: AgentApp) -> None:
 def test_sandbox_link(app: AgentApp) -> None:
     app.clear_history()
     result = app.call(
-        "Write a short Python script that prints check if a word is a palindrome"
+        "Write a short Python script that prints check if a word is a palindrome."
+        "Write test withtout input function"
     )
     Logger.log(f"sandbox call response: {result}")
     assert "Sandbox execution output:" in result, "python code not sent to sandbox"
