@@ -30,3 +30,30 @@ ErrorMessage {
 }
 LoadingIndicator { height: 1; margin-top: 1; }
 #prompt { margin: 0 1; border: tall $primary; }
+
+/* layout */
+#main { width: 1fr; }
+
+/* agent panel */
+AgentPanel {
+    width: 32;
+    border-right: vkey $panel;
+    padding: 1 1;
+}
+.panel-title { text-style: bold; color: $text-muted; }
+#agent-select { margin-top: 1; }
+InfoMessage { color: $text-muted; text-style: italic; margin: 1 0 0 0; }
+
+/* new agent dialog */
+NewAgentScreen { align: center middle; }
+#new-agent-dialog {
+    width: 70;
+    height: 30;
+    border: thick $primary;
+    background: $surface;
+    padding: 1 2;
+}
+#new-agent-dialog Select { margin-bottom: 1; }
+#models { height: 1fr; margin-top: 1; }
+#new-agent-buttons { height: auto; align-horizontal: right; margin-top: 1; }
+#new-agent-buttons Button { margin-left: 1; }
