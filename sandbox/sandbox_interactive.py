@@ -7,6 +7,7 @@ from utils.terminal import Colors
 
 from .sandbox_commands import SandboxCommands
 from .sandbox_core import SandboxCore
+from .sandbox_motd import print_motd
 from .sandbox_namespace import Namespace
 
 try:
@@ -35,6 +36,7 @@ class SandboxInteractive(SandboxCore):
     def interactive(self) -> None:
         namespace: Namespace = Namespace(self.config)
         commands: SandboxCommands = SandboxCommands(namespace)
+        print_motd()
 
         lines: list[str] = []
         index: int = 0
