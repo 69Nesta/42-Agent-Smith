@@ -108,8 +108,8 @@ class SandboxInteractive(SandboxCore):
         if _GNU_READLINE:
             # Pre-fill the line with the indent; it stays editable.
             def hook() -> None:
-                readline.insert_text(indent)
-                readline.redisplay()
+                readline.insert_text(indent)  # type: ignore
+                readline.redisplay()  # type: ignore
 
             readline.set_pre_input_hook(hook)
             try:
