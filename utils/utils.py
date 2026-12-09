@@ -30,7 +30,8 @@ class Utils:
         offset = 0
         for code, (stdout, stderr) in codes:
             formatted_output = (
-                f"\nSandbox execution output:\nstdout: {stdout}\nstderr: {stderr}\n"
+                f"\n```text\nSandbox execution output:"
+                f"\nstdout: {stdout}\nstderr: {stderr}\n```"
             )
             pos = offset + code.last_character_index + 3
             txt = txt[:pos] + formatted_output + txt[pos:]
