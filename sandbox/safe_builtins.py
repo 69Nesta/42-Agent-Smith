@@ -63,4 +63,6 @@ SAFE_BUILTINS: list[str] = [
     "AssertionError",
     # needed for `class` statements
     "__build_class__",
+    # needed for interactive
+    "exit"
 ]
