@@ -3,11 +3,13 @@
 from collections.abc import Iterable
 from enum import Enum
 from os import environ
-from typing import TYPE_CHECKING, Any, cast
+from typing import TYPE_CHECKING, Any, TypeVar, cast
 
 from tqdm import tqdm
 
 from .terminal import Colors, TerminalStyler
+
+T = TypeVar("T")
 
 if TYPE_CHECKING:
     _Tqdm = tqdm[Any]
@@ -96,9 +98,7 @@ class Logger:
         tqdm.write(f"{Logger._label(log_level)} {message}")
 
     @staticmethod
-    def progress[T](
-        iterable: Iterable[T], desc: str = "", **kwargs: Any
-    ) -> Iterable[T]:
+    def progress(iterable: Iterable[T], desc: str = "", **kwargs: Any) -> Iterable[T]:
         """Wrap an iterable in a progress bar shown in debug mode.
 
         Parameters
