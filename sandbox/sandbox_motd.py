@@ -40,7 +40,7 @@ _SUBTITLE: list[str] = [
     "(___/(__)(__)(_)\\_)(____/(____/(_____)(_/\\_)",
 ]
 
-_HINT = "/clear  clear the screen   ·   /exit  quit"
+_HINT = "/help  Show available commands   |   /exit  Exit the sandbox"
 
 # Gradient stops (RGB), left to right: violet -> purple -> hot pink.
 _STOPS: list[tuple[int, int, int]] = [(120, 60, 255), (190, 70, 240), (255, 80, 180)]
