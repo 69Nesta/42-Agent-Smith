@@ -8,7 +8,6 @@ from utils.terminal import Colors
 from .sandbox_commands import SandboxCommands
 from .sandbox_core import SandboxCore
 from .sandbox_motd import print_motd
-from .sandbox_namespace import Namespace
 
 try:
     # Prefer real GNU readline when the optional `gnureadline` package is
@@ -34,8 +33,7 @@ def _rl_escape(code: object) -> str:
 
 class SandboxInteractive(SandboxCore):
     def interactive(self) -> None:
-        namespace: Namespace = Namespace(self.config)
-        commands: SandboxCommands = SandboxCommands(namespace)
+        commands: SandboxCommands = SandboxCommands(self.namespace)
         print_motd()
 
         lines: list[str] = []
@@ -70,13 +68,11 @@ class SandboxInteractive(SandboxCore):
                 continue
 
             lines.append(line)
-            source = "\n".join(lines)
-
+            source: str = "\n".join(lines)
+            filename: str = f"<sandbox-input-{index}>"
             try:
                 index += 1
-                code = compile_command(
-                    source, filename=f"<python-input-{index}>", symbol="single"
-                )
+                code = compile_command(source, filename=filename, symbol="single")
             except (SyntaxError, ValueError, OverflowError):
                 traceback.print_exc(limit=0)
                 lines.clear()
@@ -93,10 +89,11 @@ class SandboxInteractive(SandboxCore):
             lines.clear()
 
             start = time.perf_counter()
-            try:
-                exec(code, namespace.get())
-            except Exception:
-                traceback.print_exc()
+            stdout, stderr = self.execute(source, filename=filename)
+            if stdout:
+                print(stdout, end="")
+            if stderr:
+                print(stderr, end="")
             commands.print_timing(start)
 
     @staticmethod

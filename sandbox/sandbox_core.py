@@ -4,6 +4,8 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 from typing import ClassVar
 
+from utils import memory_limit
+
 from .sandbox_config import SandboxConfig
 from .sandbox_namespace import Namespace
 
@@ -30,16 +32,23 @@ class SandboxCore:
             return "", "".join(traceback.format_exception_only(type(e), e))
 
         try:
-            with redirect_stdout(stdout), redirect_stderr(stderr):
+            # memory_limit is innermost so the limit is lifted before the
+            # traceback is formatted below.
+            with (
+                redirect_stdout(stdout),
+                redirect_stderr(stderr),
+                memory_limit(self.config.max_memory_mb),
+            ):
                 exec(compiled, self.namespace.get())
-        except Exception:
-            stderr.write(self._format_error())
+        except Exception:  # includes MemoryError from the limit
+            stderr.write(self._format_error(filename))
 
         return stdout.getvalue(), stderr.getvalue()
 
-    def _format_error(self) -> str:
+    @staticmethod
+    def _format_error(filename: str) -> str:
         etype, exc, tb = sys.exc_info()
-        while tb is not None and tb.tb_frame.f_code.co_filename != self.FILENAME:
+        while tb is not None and tb.tb_frame.f_code.co_filename != filename:
             tb = tb.tb_next
         return "".join(traceback.format_exception(etype, exc, tb))
 
