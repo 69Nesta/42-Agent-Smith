@@ -66,6 +66,9 @@ class SandboxInteractive(SandboxCore):
                 if not commands.run(line):
                     break
                 continue
+            if not lines and line.strip() == "exit":
+                print(f"{Colors.GRAY}{Colors.ITALIC}Exiting Sandbox...{Colors.RESET}")
+                break
 
             lines.append(line)
             source: str = "\n".join(lines)
