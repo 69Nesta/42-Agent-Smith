@@ -45,11 +45,20 @@ class Namespace:
         fromlist: Sequence[str] | None = (),
         level: int = 0,
     ) -> ModuleType:
+        if level != 0:
+            raise ImportError(
+                f"Relative imports are not allowed (attempted to import '{name}').",
+                name=name,
+            )
+
         is_allowed: bool = any(
             fnmatch(name, pattern) for pattern in self.config.authorized_imports
         )
         if not is_allowed:
-            raise ImportError(f"Blocked import of {name!r} in Sandbox")
+            raise ImportError(
+                f"Import of module '{name}' is not allowed in this environment.",
+                name=name,
+            )
         return __import__(
             name, globals=globals, locals=locals, fromlist=fromlist, level=level
         )
