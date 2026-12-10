@@ -1,12 +1,13 @@
-from sandbox.sandbox_config import SandboxConfig
-
 from .sandbox import Sandbox
+from .sandbox_cli import SandboxCLI
+from .sandbox_config import SandboxConfig
 
 
 def main():
-    config: SandboxConfig = SandboxConfig()
-    sandbox: Sandbox = Sandbox(config)
+    cli: SandboxCLI = SandboxCLI()
 
+    sandbox_config: SandboxConfig = cli.get_sandbox_config()
+    sandbox: Sandbox = Sandbox(sandbox_config)
     sandbox.interactive()
 
 
