@@ -48,11 +48,11 @@ class SandboxCLI:
             ),
             epilog=(
                 """examples:
-      uv run sandbox
-      uv run sandbox sandbox_template.json
-      uv run sandbox --mcp-stdio "python mcp_tools_mbpp.py" sandbox_template.json
-      uv run sandbox --mcp-server http://localhost:8000/mcp
-      uv run sandbox --mcp-stdio "python mcp_tools_swebench.py" sandbox_template.json"""
+  uv run sandbox
+  uv run sandbox sandbox_template.json
+  uv run sandbox --mcp-stdio "python mcp_tools_mbpp.py" sandbox_template.json
+  uv run sandbox --mcp-server http://localhost:8000/mcp
+  uv run sandbox --mcp-stdio "python mcp_tools_swebench.py" sandbox_template.json"""
             ),
             formatter_class=RawDescriptionHelpFormatter,
         )
