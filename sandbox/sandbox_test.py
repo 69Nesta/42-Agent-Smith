@@ -4,10 +4,8 @@ from .sandbox import Sandbox
 
 
 def main():
-    config: SandboxConfig = SandboxConfig(
-        max_execution_time_seconds=1
-    )
-    config.authorized_imports.append('time')
+    config: SandboxConfig = SandboxConfig(max_execution_time_seconds=1)
+    config.authorized_imports.append("time")
 
     sandbox: Sandbox = Sandbox(config)
 
@@ -25,20 +23,24 @@ def main():
     )
     print(sandbox.execute("from re import compile"))
     print(sandbox.execute("from ..re import compile"))
-    print(sandbox.execute("""
+    print(
+        sandbox.execute("""
 import time
 def my_task():
     for i in range(6):
         print(f"I am working something long running, step {i}")
         time.sleep(1)
-"""))
+""")
+    )
     print(sandbox.execute("my_task()"))
 
-    print(sandbox.execute("""
+    print(
+        sandbox.execute("""
 import time
 def my_mem():
     a = [0] * 10**8
-"""))
+""")
+    )
     print(sandbox.execute("my_mem()"))
     sandbox.interactive()
 
