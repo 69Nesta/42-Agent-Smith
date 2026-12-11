@@ -11,6 +11,7 @@ class SandboxAnswer(SandboxInteractive):
         callback_final_answer: Callable[[str], None] | None = None,
     ) -> None:
         super().__init__(config)
+
         if callback_final_answer:
             self.namespace.add_function("final_answer", callback_final_answer)
             self.namespace.fresh_ns()
