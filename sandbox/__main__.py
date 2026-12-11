@@ -7,7 +7,9 @@ def main():
     cli: SandboxCLI = SandboxCLI()
 
     sandbox_config: SandboxConfig = cli.get_sandbox_config()
-    sandbox: Sandbox = Sandbox(sandbox_config)
+    sandbox: Sandbox = Sandbox(
+        sandbox_config, callback_final_answer=lambda code: print(code)
+    )
     sandbox.interactive()
 
 

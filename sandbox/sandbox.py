@@ -1,5 +1,5 @@
-from sandbox.sandbox_interactive import SandboxInteractive
+from .sandbox_answer import SandboxAnswer
 
 
-class Sandbox(SandboxInteractive):
+class Sandbox(SandboxAnswer):
     pass
