@@ -1,5 +1,5 @@
 import builtins
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from fnmatch import fnmatch
 from types import ModuleType
 from typing import Any
@@ -11,9 +11,13 @@ from .sandbox_config import SandboxConfig
 class Namespace:
     ns: dict[str, Any]
     config: SandboxConfig
+    functions: dict[str, Callable]
 
-    def __init__(self, config: SandboxConfig) -> None:
+    def __init__(
+        self, config: SandboxConfig, functions: dict[str, Callable] | None = None
+    ) -> None:
         self.config = config
+        self.functions = functions or {}
         self.fresh_ns()
 
     def get(self) -> dict[str, Any]:
@@ -23,12 +27,16 @@ class Namespace:
         self.ns = self._build_ns()
         return self.ns
 
+    def add_function(self, name: str, func: Callable) -> None:
+        self.functions.update({name: func})
+
     def _build_builtins(self) -> dict[str, Any]:
         _builtins: dict[str, Any] = {
             name: getattr(builtins, name) for name in SAFE_BUILTINS
         }
 
         _builtins.update({"__import__": self._safe_import})
+        _builtins.update({name: func for name, func in self.functions.items()})
         return _builtins
 
     def _build_ns(self) -> dict[str, Any]:

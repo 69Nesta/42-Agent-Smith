@@ -21,9 +21,6 @@ class SandboxCore:
         self.config = config or SandboxConfig()
         self.namespace = Namespace(self.config)
 
-    def start(self) -> None:
-        pass
-
     def execute(self, code: str, filename: str = FILENAME) -> tuple[str, str]:
         stdout: StringIO = StringIO()
         stderr: StringIO = StringIO()
@@ -83,6 +80,3 @@ class SandboxCore:
             "Execution timed out after "
             f"{self.config.max_execution_time_seconds} seconds."
         )
-
-    def stop(self) -> None:
-        pass
