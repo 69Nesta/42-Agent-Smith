@@ -22,25 +22,24 @@ class SandboxWorker(SpawnProcess):
 
         self.conn = conn
         self.config = config
-        self.ns = Namespace(config)
 
     def run(self) -> None:
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
+
+        self.ns = Namespace(self.config)
         self.conn.send({"type": "ready"})
 
         while True:
-            try:
-                msg = self.conn.recv()
-                match msg["type"]:
-                    case "shutdown":
-                        return
-                    case "exec":
-                        code: str | None = msg.get("code")
-                        filename: str | None = msg.get("filename")
-                        self._run_one(code or "", filename or "<sandbox>")
-                    case "reset_ns":
-                        self.ns.fresh_ns()
-            except KeyboardInterrupt:
-                pass
+            msg = self.conn.recv()
+            match msg["type"]:
+                case "shutdown":
+                    return
+                case "exec":
+                    code: str | None = msg.get("code")
+                    filename: str | None = msg.get("filename")
+                    self._run_one(code or "", filename or "<sandbox>")
+                case "reset_ns":
+                    self.ns.fresh_ns()
 
     def _run_one(self, code: str, filename: str) -> None:
         stdout: PipeStream = PipeStream(self.conn, "stdout")
