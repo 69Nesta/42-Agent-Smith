@@ -3,7 +3,6 @@ import traceback
 from io import StringIO
 from multiprocessing import Pipe
 from multiprocessing.connection import Connection
-from types import FrameType
 from typing import ClassVar
 
 from shared.errors import SandboxWorkerError
@@ -14,18 +13,21 @@ from .sandbox_worker import SandboxWorker
 
 
 class SandboxCore:
-    READY_TIMEOUT_S: ClassVar[float] = 1
+    READY_TIMEOUT_S: ClassVar[float] = 2
     FILENAME: ClassVar[str] = "<sandbox>"
     config: SandboxConfig
     conn: Connection | None
     worker: SandboxWorker | None
 
-    def __init__(self, config: SandboxConfig | None = None) -> None:
+    def __init__(
+        self, config: SandboxConfig | None = None, auto_start: bool = True
+    ) -> None:
         self.config = config or SandboxConfig()
         self.conn = None
         self.worker = None
 
-        self.start()
+        if auto_start:
+            self.start()
 
     def start(self) -> str | None:
         if self.worker is not None or self.conn is not None:
@@ -36,7 +38,7 @@ class SandboxCore:
         try:
             self.worker.start()
         except OSError as e:
-            return WorkerErrors.worker_start_failed(str(e))
+            raise SandboxWorkerError(WorkerErrors.worker_start_failed(str(e))) from e
         finally:
             worker_conn.close()
 
@@ -44,18 +46,25 @@ class SandboxCore:
         try:
             if not parent_conn.poll(self.READY_TIMEOUT_S):
                 self._kill()
-                return WorkerErrors.worker_start_failed(
-                    f"no answer within {self.READY_TIMEOUT_S:.0f} s"
+                raise SandboxWorkerError(
+                    WorkerErrors.worker_start_failed(
+                        f"no answer within {self.READY_TIMEOUT_S:.0f} s"
+                    )
                 )
             msg = parent_conn.recv()
-        except (EOFError, OSError):
+        except (EOFError, OSError) as e:
+            exitcode: int | None = self.worker.exitcode  # read before _kill() clears it
             self._kill()
-            return WorkerErrors.worker_start_failed(
-                f"worker exited during startup (exit code {self.worker.exitcode})"
-            )
+            raise SandboxWorkerError(
+                WorkerErrors.worker_start_failed(
+                    f"worker exited during startup (exit code {exitcode})"
+                )
+            ) from e
         if msg.get("type") != "ready":
             self._kill()
-            return WorkerErrors.worker_start_failed(f"unexpected message {msg!r}")
+            raise SandboxWorkerError(
+                WorkerErrors.worker_start_failed(f"unexpected message {msg!r}")
+            )
         return None
 
     def get_connection(self) -> Connection:
@@ -91,7 +100,9 @@ class SandboxCore:
                 left = deadline - time.monotonic()
                 if left <= 0 or not conn.poll(left):
                     self._kill_and_respawn()
-                    stderr.write(WorkerErrors.hard_timeout(limit, bool(stdout)))
+                    stderr.write(
+                        WorkerErrors.hard_timeout(limit, bool(stdout.getvalue()))
+                    )
                     break
                 msg = conn.recv()
                 match msg["type"]:
@@ -128,13 +139,6 @@ class SandboxCore:
     def _kill_and_respawn(self) -> None:
         self._kill()
         self.start()
-
-    def _handle_timeout(self, _signum: int, _frame: FrameType | None) -> None:
-        self._kill_and_respawn()
-        raise TimeoutError(
-            "Execution timed out after "
-            f"{self.config.max_execution_time_seconds} seconds."
-        )
 
     def stop(self) -> None:
         if self.conn is not None and self.worker is not None and self.worker.is_alive():
