@@ -35,3 +35,4 @@ select = ["E", "F", "W", "I", "B", "UP", "N"]
 include = ["."]
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
+pythonPlatform = "Linux"
