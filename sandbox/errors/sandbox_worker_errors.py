@@ -64,7 +64,7 @@ class WorkerErrors:
         if exitcode == -signal.SIGKILL:
             msg += (
                 "This usually means the code exceeded the memory limit "
-                "of {limit_mb} MB.\n"
+                f"of {limit_mb} MB.\n"
             )
         if has_output:
             msg += _PARTIAL_OUTPUT + "\n"
