@@ -1,0 +1,91 @@
+import signal
+import sys
+import traceback
+from contextlib import redirect_stderr, redirect_stdout
+from multiprocessing.connection import Connection
+from multiprocessing.context import SpawnProcess
+from types import CodeType, FrameType
+
+from .errors import NamespaceErrors, WorkerErrors
+from .sandbox_config import SandboxConfig
+from .sandbox_namespace import Namespace
+from .utils import PipeStream, memory_limit
+
+
+class SandboxWorker(SpawnProcess):
+    conn: Connection
+    config: SandboxConfig
+    ns: Namespace
+
+    def __init__(self, conn: Connection, config: SandboxConfig) -> None:
+        super().__init__(daemon=True)
+
+        self.conn = conn
+        self.config = config
+        self.ns = Namespace(config)
+
+    def run(self) -> None:
+        self.conn.send({"type": "ready"})
+
+        while True:
+            try:
+                msg = self.conn.recv()
+                match msg["type"]:
+                    case "shutdown":
+                        return
+                    case "exec":
+                        code: str | None = msg.get("code")
+                        filename: str | None = msg.get("filename")
+                        self._run_one(code or "", filename or "<sandbox>")
+                    case "reset_ns":
+                        self.ns.fresh_ns()
+            except KeyboardInterrupt:
+                pass
+
+    def _run_one(self, code: str, filename: str) -> None:
+        stdout: PipeStream = PipeStream(self.conn, "stdout")
+        stderr: PipeStream = PipeStream(self.conn, "stderr")
+
+        error: str | None = None
+        final_answer: str | None = None
+
+        signal.signal(signal.SIGALRM, self._handle_timeout)
+        try:
+            compiled_code: CodeType = compile(code, filename, "exec")
+            with (
+                memory_limit(self.config.max_memory_mb),
+                redirect_stdout(stdout),
+                redirect_stderr(stderr),
+            ):
+                signal.alarm(self.config.max_execution_time_seconds)
+                exec(compiled_code, self.ns.get())
+        except SyntaxError as e:
+            error = "".join(traceback.format_exception_only(type(e), e))
+        except TimeoutError:
+            error = WorkerErrors.soft_timeout(
+                self.config.max_execution_time_seconds, stdout.has_output
+            )
+        except MemoryError:
+            error = WorkerErrors.memory_exceeded(self.config.max_memory_mb)
+        except ModuleNotFoundError as e:
+            error = NamespaceErrors.module_not_found(e)
+        except ImportError as e:
+            error = NamespaceErrors.import_error(e)
+        except Exception:
+            error = self._format_error(filename)
+        finally:
+            signal.alarm(0)
+        self.conn.send({"type": "done", "error": error, "final_answer": final_answer})
+
+    def _handle_timeout(self, _signum: int, _frame: FrameType | None) -> None:
+        raise TimeoutError(
+            "Execution timed out after "
+            f"{self.config.max_execution_time_seconds} seconds."
+        )
+
+    @staticmethod
+    def _format_error(filename: str) -> str:
+        etype, exc, tb = sys.exc_info()
+        while tb is not None and tb.tb_frame.f_code.co_filename != filename:
+            tb = tb.tb_next
+        return "".join(traceback.format_exception(etype, exc, tb))

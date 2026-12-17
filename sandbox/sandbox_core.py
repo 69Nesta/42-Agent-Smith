@@ -1,88 +1,146 @@
-import signal
-import sys
+import time
 import traceback
-from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
+from multiprocessing import Pipe
+from multiprocessing.connection import Connection
 from types import FrameType
 from typing import ClassVar
 
-from utils import memory_limit
+from shared.errors import SandboxWorkerError
 
+from .errors import WorkerErrors
 from .sandbox_config import SandboxConfig
-from .sandbox_namespace import Namespace
+from .sandbox_worker import SandboxWorker
 
 
 class SandboxCore:
+    READY_TIMEOUT_S: ClassVar[float] = 1
     FILENAME: ClassVar[str] = "<sandbox>"
     config: SandboxConfig
-    namespace: Namespace
+    conn: Connection | None
+    worker: SandboxWorker | None
 
     def __init__(self, config: SandboxConfig | None = None) -> None:
         self.config = config or SandboxConfig()
-        self.namespace = Namespace(self.config)
+        self.conn = None
+        self.worker = None
 
-    def start(self) -> None:
-        pass
+        self.start()
+
+    def start(self) -> str | None:
+        if self.worker is not None or self.conn is not None:
+            raise SandboxWorkerError("Sandbox worker already started")
+        parent_conn, worker_conn = Pipe(duplex=True)
+        self.worker = SandboxWorker(worker_conn, self.config)
+
+        try:
+            self.worker.start()
+        except OSError as e:
+            return WorkerErrors.worker_start_failed(str(e))
+        finally:
+            worker_conn.close()
+
+        self.conn = parent_conn
+        try:
+            if not parent_conn.poll(self.READY_TIMEOUT_S):
+                self._kill()
+                return WorkerErrors.worker_start_failed(
+                    f"no answer within {self.READY_TIMEOUT_S:.0f} s"
+                )
+            msg = parent_conn.recv()
+        except (EOFError, OSError):
+            self._kill()
+            return WorkerErrors.worker_start_failed(
+                f"worker exited during startup (exit code {self.worker.exitcode})"
+            )
+        if msg.get("type") != "ready":
+            self._kill()
+            return WorkerErrors.worker_start_failed(f"unexpected message {msg!r}")
+        return None
+
+    def get_connection(self) -> Connection:
+        if self.conn is None or self.worker is None:
+            raise SandboxWorkerError("Worker not started!")
+
+        return self.conn
+
+    def refresh_ns(self) -> None:
+        self.get_connection().send({"type": "reset_ns"})
 
     def execute(self, code: str, filename: str = FILENAME) -> tuple[str, str]:
         stdout: StringIO = StringIO()
         stderr: StringIO = StringIO()
 
         try:
-            compiled = compile(code, filename, "exec")
+            compile(code, filename, "exec")
         except SyntaxError as e:
             return "", "".join(traceback.format_exception_only(type(e), e))
 
-        signal.signal(signal.SIGALRM, self._handle_timeout)
-        try:
-            signal.alarm(self.config.max_execution_time_seconds)
-            with (
-                redirect_stdout(stdout),
-                redirect_stderr(stderr),
-                memory_limit(self.config.max_memory_mb),
-            ):
-                exec(compiled, self.namespace.get())
-        except TimeoutError:
-            stderr.write(
-                f"TimeoutError: Execution exceeded the maximum allowed "
-                f"time of {self.config.max_execution_time_seconds} seconds "
-                "and was terminated.\n"
-                "Hint: check for infinite loops or long-running operations.\n"
-            )
-        except MemoryError:
-            stderr.write(
-                f"MemoryError: Execution exceeded the memory limit of "
-                f"{self.config.max_memory_mb} MB and was terminated.\n"
-                "Hint: try processing your data in smaller chunks or avoid "
-                "building very large objects.\n"
-            )
-        except ModuleNotFoundError as e:
-            stderr.write(
-                f"ModuleNotFoundError: No module named '{e.name}'.\n"
-                "Hint: this module is not available in the execution "
-                "environment.\n"
-            )
-        except ImportError as e:
-            stderr.write(f"ImportError: {e}\n")
-        except Exception:
-            stderr.write(self._format_error(filename))
-        finally:
-            signal.alarm(0)
+        limit: int = self.config.max_execution_time_seconds
+        conn: Connection = self.get_connection()
+
+        conn.send({"type": "exec", "code": code, "filename": filename})
+        deadline: float = time.monotonic() + limit + 1.0
+        interrupted: bool = False
+
+        while True:
+            try:
+                if interrupted:
+                    print("\nKeyboardInterrupt")
+                    break
+                left = deadline - time.monotonic()
+                if left <= 0 or not conn.poll(left):
+                    self._kill_and_respawn()
+                    stderr.write(WorkerErrors.hard_timeout(limit, bool(stdout)))
+                    break
+                msg = conn.recv()
+                match msg["type"]:
+                    case "stdout":
+                        stdout.write(msg["data"])
+                    case "stderr":
+                        stderr.write(msg["data"])
+                    # case "tool_call":
+                    #     self._handle_tool_call(msg)
+                    case "done":
+                        if msg["error"]:
+                            stderr.write(msg["error"])
+                        break
+                    case other:
+                        self._kill_and_respawn()
+                        stderr.write(WorkerErrors.protocol_error(other))
+                        break
+            except KeyboardInterrupt:
+                interrupted = True
+                self._kill_and_respawn()
 
         return stdout.getvalue(), stderr.getvalue()
 
-    @staticmethod
-    def _format_error(filename: str) -> str:
-        etype, exc, tb = sys.exc_info()
-        while tb is not None and tb.tb_frame.f_code.co_filename != filename:
-            tb = tb.tb_next
-        return "".join(traceback.format_exception(etype, exc, tb))
+    def _kill(self) -> None:
+        if self.worker is not None and self.worker.is_alive():
+            self.worker.kill()
+        if self.worker is not None:
+            self.worker.join(1)
+        if self.conn is not None:
+            self.conn.close()
+        self.conn = None
+        self.worker = None
+
+    def _kill_and_respawn(self) -> None:
+        self._kill()
+        self.start()
 
     def _handle_timeout(self, _signum: int, _frame: FrameType | None) -> None:
+        self._kill_and_respawn()
         raise TimeoutError(
             "Execution timed out after "
             f"{self.config.max_execution_time_seconds} seconds."
         )
 
     def stop(self) -> None:
-        pass
+        if self.conn is not None and self.worker is not None and self.worker.is_alive():
+            try:
+                self.conn.send({"type": "shutdown"})
+            except (BrokenPipeError, OSError):
+                pass
+            self.worker.join(1)
+        self._kill()

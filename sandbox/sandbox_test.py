@@ -42,7 +42,10 @@ def my_mem():
 """)
     )
     print(sandbox.execute("my_mem()"))
-    sandbox.interactive()
+    # print(sandbox.refresh_ns())
+    print(sandbox.execute("sum(range(10**30))"))
+
+    sandbox.stop()
 
 
 if __name__ == "__main__":

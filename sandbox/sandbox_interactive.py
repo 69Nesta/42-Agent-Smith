@@ -1,11 +1,9 @@
-import time
 import traceback
 from code import compile_command
 
 from utils.indent import IndentUtils
 from utils.terminal import Colors
 
-from .sandbox_commands import SandboxCommands
 from .sandbox_core import SandboxCore
 from .sandbox_motd import print_motd
 
@@ -33,7 +31,7 @@ def _rl_escape(code: object) -> str:
 
 class SandboxInteractive(SandboxCore):
     def interactive(self) -> None:
-        commands: SandboxCommands = SandboxCommands(self.namespace)
+        # commands: SandboxCommands = SandboxCommands(self.namespace)
         print_motd()
 
         lines: list[str] = []
@@ -60,12 +58,12 @@ class SandboxInteractive(SandboxCore):
                 continue
 
             if not line.strip():
-                line = ""  # a blank (or indent-only) line closes the block
+                line = ""
 
-            if not lines and line.startswith("/"):
-                if not commands.run(line):
-                    break
-                continue
+            # if not lines and line.startswith("/"):
+            #     if not commands.run(line):
+            #         break
+            #     continue
             if not lines and line.strip() == "exit":
                 print(f"{Colors.GRAY}{Colors.ITALIC}Exiting Sandbox...{Colors.RESET}")
                 break
@@ -88,16 +86,17 @@ class SandboxInteractive(SandboxCore):
 
             indent = ""
 
-            commands.add_history(lines)
+            # commands.add_history(lines)
             lines.clear()
 
-            start = time.perf_counter()
+            # start = time.perf_counter()
             stdout, stderr = self.execute(source, filename=filename)
             if stdout:
                 print(stdout, end="")
             if stderr:
                 print(stderr, end="")
-            commands.print_timing(start)
+            # commands.print_timing(start)
+        self.stop()
 
     @staticmethod
     def _read_line(prompt: str, indent: str, lines: list[str]) -> str:
@@ -106,7 +105,7 @@ class SandboxInteractive(SandboxCore):
             return input(prompt)
 
         if _GNU_READLINE:
-            # Pre-fill the line with the indent; it stays editable.
+
             def hook() -> None:
                 readline.insert_text(indent)  # type: ignore
                 readline.redisplay()  # type: ignore
@@ -119,11 +118,11 @@ class SandboxInteractive(SandboxCore):
 
         line = input(prompt)
         if not line.strip() or line[0].isspace():
-            return line  # typed own indentation: taken as absolute
+            return line
         clause = IndentUtils.first_word(line)
         if clause in IndentUtils.CLAUSE_OPENERS:
             new = IndentUtils.clause_indent(lines, indent, clause)
-            # Redraw the line we just echoed at its real (dedented) position.
+
             redrawn = prompt.replace(f"... {indent}", f"... {new}")
             print(f"\033[1A\r\033[2K{redrawn}{line}")
             return new + line
