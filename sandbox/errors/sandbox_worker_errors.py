@@ -47,6 +47,18 @@ class WorkerErrors:
         )
 
     @staticmethod
+    def interrupt_killed(grace_s: float, has_output: bool) -> str:
+        """Ctrl+C: the worker did not stop within the grace period and was killed."""
+        msg: str = (
+            "KeyboardInterrupt: execution was interrupted by the user, but the "
+            f"code did not stop within {grace_s:g} s (probably stuck in a long "
+            "built-in call), so the sandbox process was killed.\n"
+        )
+        if has_output:
+            msg += _PARTIAL_OUTPUT + "\n"
+        return msg + _NAMESPACE_RESET + "\n"
+
+    @staticmethod
     def memory_exceeded(limit_mb: int) -> str:
         """The code hit the memory limit and got a MemoryError in the worker."""
         return (

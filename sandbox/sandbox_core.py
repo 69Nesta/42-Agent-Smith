@@ -32,7 +32,7 @@ class SandboxCore:
         if auto_start:
             self.start()
 
-    def start(self) -> str | None:
+    def start(self) -> None:
         if self.worker is not None or self.conn is not None:
             raise SandboxWorkerError("Sandbox worker already started")
         parent_conn, worker_conn = Pipe(duplex=True)
@@ -68,7 +68,6 @@ class SandboxCore:
             raise SandboxWorkerError(
                 WorkerErrors.worker_start_failed(f"unexpected message {msg!r}")
             )
-        return None
 
     def get_connection(self) -> Connection:
         if self.conn is None or self.worker is None:
@@ -156,6 +155,11 @@ class SandboxCore:
         except (EOFError, OSError):
             pass
         self._kill_and_respawn()
+        stderr.write(
+            WorkerErrors.interrupt_killed(
+                self.INTERRUPT_GRACE_S, bool(stdout.getvalue() or stderr.getvalue())
+            )
+        )
 
     def stop(self) -> None:
         if self.conn is not None and self.worker is not None and self.worker.is_alive():
