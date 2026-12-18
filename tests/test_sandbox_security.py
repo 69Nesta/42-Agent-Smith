@@ -50,7 +50,8 @@ def assert_blocked(sandbox: SandboxCore, code: str) -> str:
 )
 def test_forbidden_import_is_blocked(sandbox: SandboxCore, code: str) -> None:
     err = assert_blocked(sandbox, f"{code}\nprint('{ESCAPED}')")
-    assert "ImportError" in err
+    # Blocked either by the import hook or, earlier, by the AST check.
+    assert "ImportError" in err or "SecurityError" in err
 
 
 def test_allowed_import_works(sandbox: SandboxCore) -> None:
@@ -72,8 +73,28 @@ def test_allowed_wildcard_submodule_works(sandbox: SandboxCore) -> None:
         f"import random\nrandom._os.getcwd()\nprint('{ESCAPED}')",
         f"import json\njson.codecs.sys.modules['os']\nprint('{ESCAPED}')",
         f"import copy\ncopy.__builtins__['__import__']('os')\nprint('{ESCAPED}')",
+        # `from x import _y` is an ImportFrom node, not an Attribute.
+        f"from random import _os\n_os.getcwd()\nprint('{ESCAPED}')",
+        f"from copy import __builtins__ as b\nprint('{ESCAPED}')",
+        f"from json import codecs\ncodecs.sys.modules['os']\nprint('{ESCAPED}')",
+        # The attribute name is a string, so the AST check can't see it.
+        "import operator\n"
+        "cls = operator.attrgetter('__class__')(())\n"
+        f"if cls is tuple:\n    print('{ESCAPED}')",
+        "import operator\n"
+        "subs = operator.methodcaller('__subclasses__')(object)\n"
+        f"print('{ESCAPED}')",
     ],
-    ids=["random._os", "json.codecs.sys", "module.__builtins__"],
+    ids=[
+        "random._os",
+        "json.codecs.sys",
+        "module.__builtins__",
+        "from-import-private",
+        "from-import-dunder",
+        "from-import-submodule",
+        "operator.attrgetter",
+        "operator.methodcaller",
+    ],
 )
 def test_module_attribute_leak_is_blocked(sandbox: SandboxCore, code: str) -> None:
     assert_blocked(sandbox, code)

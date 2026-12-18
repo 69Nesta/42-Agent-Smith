@@ -24,7 +24,7 @@ def test_functions_and_classes_persist(sandbox: SandboxCore) -> None:
     sandbox.execute(
         "def fact(n):\n    return 1 if n < 2 else n * fact(n - 1)\nclass A:\n    pass\n"
     )
-    assert sandbox.execute("print(fact(5), type(A()).__name__)")[0] == "120 A\n"
+    assert sandbox.execute("print(fact(5), isinstance(A(), A))")[0] == "120 True\n"
 
 
 @pytest.mark.parametrize(
