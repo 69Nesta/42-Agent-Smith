@@ -1,3 +1,4 @@
+import os
 import signal
 import sys
 import traceback
@@ -5,6 +6,7 @@ from ast import Module
 from contextlib import redirect_stderr, redirect_stdout
 from multiprocessing.connection import Connection
 from multiprocessing.context import SpawnProcess
+from pathlib import Path
 from types import CodeType, FrameType
 
 from sandbox.sandbox_ast import SandboxAstValidator
@@ -14,6 +16,12 @@ from .errors import NamespaceErrors, WorkerErrors
 from .sandbox_config import SandboxConfig
 from .sandbox_namespace import Namespace
 from .utils import PipeStream, memory_limit, send_through_conn
+
+# Frames from these folders are our own code, never shown to the LLM.
+_INTERNAL_DIRS: tuple[str, ...] = (
+    str(Path(__file__).resolve().parent) + os.sep,  # sandbox/
+    str(Path(__file__).resolve().parent.parent / "shared") + os.sep,  # shared/
+)
 
 
 class SandboxWorker(SpawnProcess):
@@ -115,7 +123,16 @@ class SandboxWorker(SpawnProcess):
 
     @staticmethod
     def _format_error(filename: str) -> str:
+        """Format the current exception, without the sandbox's own frames."""
         etype, exc, tb = sys.exc_info()
-        while tb is not None and tb.tb_frame.f_code.co_filename != filename:
-            tb = tb.tb_next
-        return "".join(traceback.format_exception(etype, exc, tb))
+        frames = [
+            frame
+            for frame in traceback.extract_tb(tb)
+            if not frame.filename.startswith(_INTERNAL_DIRS)
+        ]
+        lines: list[str] = []
+        if frames:
+            lines.append("Traceback (most recent call last):\n")
+            lines.extend(traceback.format_list(frames))
+        lines.extend(traceback.format_exception_only(etype, exc))
+        return "".join(lines)
