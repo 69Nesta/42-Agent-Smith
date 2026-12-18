@@ -1,4 +1,4 @@
-from sandbox.sandbox_interactive import SandboxInteractive
+from .sandbox_interactive import SandboxInteractive
 
 
 class Sandbox(SandboxInteractive):

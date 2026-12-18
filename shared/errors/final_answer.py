@@ -1,0 +1,2 @@
+class FinalAnswer(BaseException):
+    pass

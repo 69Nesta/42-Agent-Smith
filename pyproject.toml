@@ -22,6 +22,7 @@ packages = ["agents", "cli", "sandbox", "utils"]
 [dependency-groups]
 dev = [
     "basedpyright>=1.40.2",
+    "pytest>=9.2.0",
     "ruff>=0.17.6",
 ]
 
@@ -35,3 +36,8 @@ select = ["E", "F", "W", "I", "B", "UP", "N"]
 include = ["."]
 pythonVersion = "3.10"
 typeCheckingMode = "standard"
+pythonPlatform = "Linux"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
