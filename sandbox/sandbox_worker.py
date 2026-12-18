@@ -16,6 +16,7 @@ class SandboxWorker(SpawnProcess):
     conn: Connection
     config: SandboxConfig
     ns: Namespace
+    _running: bool
 
     def __init__(self, conn: Connection, config: SandboxConfig) -> None:
         super().__init__(daemon=True)
@@ -25,7 +26,9 @@ class SandboxWorker(SpawnProcess):
 
     def run(self) -> None:
         signal.signal(signal.SIGINT, signal.SIG_IGN)
+        signal.signal(signal.SIGUSR1, self._handle_interrupt)
 
+        self._running = False
         self.ns = Namespace(self.config)
         self.conn.send({"type": "ready"})
 
@@ -49,6 +52,7 @@ class SandboxWorker(SpawnProcess):
         final_answer: str | None = None
 
         signal.signal(signal.SIGALRM, self._handle_timeout)
+        interrupted: bool = False
         try:
             compiled_code: CodeType = compile(code, filename, "exec")
             with (
@@ -57,7 +61,11 @@ class SandboxWorker(SpawnProcess):
                 redirect_stderr(stderr),
             ):
                 signal.alarm(self.config.max_execution_time_seconds)
+                self._running = True
                 exec(compiled_code, self.ns.get())
+        except KeyboardInterrupt:
+            interrupted = True
+            error = "KeyboardInterrupt: execution was interrupted by the user.\n"
         except SyntaxError as e:
             error = "".join(traceback.format_exception_only(type(e), e))
         except TimeoutError:
@@ -73,14 +81,29 @@ class SandboxWorker(SpawnProcess):
         except Exception:
             error = self._format_error(filename)
         finally:
+            self._running = False
             signal.alarm(0)
-        self.conn.send({"type": "done", "error": error, "final_answer": final_answer})
+            stdout.flush()
+            stderr.flush()
+
+        self.conn.send(
+            {
+                "type": "done",
+                "error": error,
+                "final_answer": final_answer,
+                "interrupted": interrupted,
+            }
+        )
 
     def _handle_timeout(self, _signum: int, _frame: FrameType | None) -> None:
         raise TimeoutError(
             "Execution timed out after "
             f"{self.config.max_execution_time_seconds} seconds."
         )
+
+    def _handle_interrupt(self, _signum: int, _frame: FrameType | None) -> None:
+        if self._running:
+            raise KeyboardInterrupt
 
     @staticmethod
     def _format_error(filename: str) -> str:

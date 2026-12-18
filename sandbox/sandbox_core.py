@@ -1,3 +1,5 @@
+import os
+import signal
 import time
 import traceback
 from io import StringIO
@@ -13,7 +15,8 @@ from .sandbox_worker import SandboxWorker
 
 
 class SandboxCore:
-    READY_TIMEOUT_S: ClassVar[float] = 2
+    READY_TIMEOUT_S: ClassVar[float] = 2.0
+    INTERRUPT_GRACE_S: ClassVar[float] = 1.0
     FILENAME: ClassVar[str] = "<sandbox>"
     config: SandboxConfig
     conn: Connection | None
@@ -105,16 +108,14 @@ class SandboxCore:
                     )
                     break
                 msg = conn.recv()
-                match msg["type"]:
+                match msg.get("type"):
                     case "stdout":
-                        stdout.write(msg["data"])
+                        stdout.write(msg.get("data"))
                     case "stderr":
-                        stderr.write(msg["data"])
-                    # case "tool_call":
-                    #     self._handle_tool_call(msg)
+                        stderr.write(msg.get("data"))
                     case "done":
-                        if msg["error"]:
-                            stderr.write(msg["error"])
+                        if msg.get("error"):
+                            stderr.write(msg.get("error"))
                         break
                     case other:
                         self._kill_and_respawn()
@@ -122,7 +123,7 @@ class SandboxCore:
                         break
             except KeyboardInterrupt:
                 interrupted = True
-                self._kill_and_respawn()
+                self._interrupt_worker(stdout, stderr)
 
         return stdout.getvalue(), stderr.getvalue()
 
@@ -139,6 +140,24 @@ class SandboxCore:
     def _kill_and_respawn(self) -> None:
         self._kill()
         self.start()
+
+    def _interrupt_worker(self, stdout: StringIO, stderr: StringIO) -> None:
+        """Ask the worker to stop the running code; kill it if it doesn't."""
+        if self.worker is None or self.worker.pid is None or self.conn is None:
+            return
+        os.kill(self.worker.pid, signal.SIGUSR1)
+
+        deadline = time.monotonic() + self.INTERRUPT_GRACE_S
+        try:
+            while (left := deadline - time.monotonic()) > 0 and self.conn.poll(left):
+                msg = self.conn.recv()
+                if msg["type"] in ("stdout", "stderr"):
+                    (stdout if msg["type"] == "stdout" else stderr).write(msg["data"])
+                elif msg["type"] == "done":
+                    return
+        except (EOFError, OSError):
+            pass
+        self._kill_and_respawn()
 
     def stop(self) -> None:
         if self.conn is not None and self.worker is not None and self.worker.is_alive():
