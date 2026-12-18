@@ -49,6 +49,41 @@ def test_traceback_hides_sandbox_internals(sandbox: SandboxCore) -> None:
     assert "sandbox_worker.py" not in err
 
 
+def test_traceback_hides_frames_after_sandbox_code(sandbox: SandboxCore) -> None:
+    # The module proxy raises from its own file, called by the sandbox code.
+    _, err = sandbox.execute("import math\nmath.pi = 3")
+    assert "sandbox_proxy_module" not in err
+    assert '"<sandbox>", line 2' in err
+    assert "AttributeError" in err
+
+
+def test_traceback_keeps_stdlib_frames(sandbox: SandboxCore) -> None:
+    _, err = sandbox.execute("import json\njson.loads('{')")
+    assert '"<sandbox>", line 2' in err
+    assert "json" in err and "decoder.py" in err
+    assert "JSONDecodeError" in err
+
+
+def test_module_proxy_allows_normal_use(sandbox: SandboxCore) -> None:
+    out, err = sandbox.execute(
+        "import math, json, re, heapq, itertools, functools, collections.abc\n"
+        "from typing import List, Optional\n"
+        "from collections import Counter, abc\n"
+        "from operator import itemgetter\n"
+        "def f(x: List[int]) -> Optional[int]:\n"
+        "    return x[0] if x else None\n"
+        "print(math.sqrt(16), json.dumps([1]), re.findall(r'\\d', 'a1'))\n"
+        "print(heapq.nsmallest(1, [2, 1]), list(itertools.repeat(0, 2)))\n"
+        "print(functools.reduce(lambda a, b: a + b, [1, 2]), f([3]))\n"
+        "print(isinstance([], collections.abc.Iterable), abc.Sized is not None)\n"
+        "print(Counter('aab')['a'], sorted([(1, 'b'), (0, 'a')], key=itemgetter(0)))\n"
+    )
+    assert err == ""
+    assert out == (
+        "4.0 [1] ['1']\n[1] [0, 0]\n3 3\nTrue True\n2 [(0, 'a'), (1, 'b')]\n"
+    )
+
+
 def test_soft_timeout_keeps_namespace(fresh_sandbox: SandboxCore) -> None:
     fresh_sandbox.execute("kept = 1")
     pid = fresh_sandbox.worker.pid if fresh_sandbox.worker else None

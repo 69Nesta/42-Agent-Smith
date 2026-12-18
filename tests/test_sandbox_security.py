@@ -84,6 +84,21 @@ def test_allowed_wildcard_submodule_works(sandbox: SandboxCore) -> None:
         "import operator\n"
         "subs = operator.methodcaller('__subclasses__')(object)\n"
         f"print('{ESCAPED}')",
+        # A public attribute that is a module outside the allowlist.
+        f"import typing\ntyping.sys.modules['os']\nprint('{ESCAPED}')",
+        # Formatter.get_field walks attributes from a string and returns them.
+        "import string\n"
+        "obj = string.Formatter().get_field('0.__class__', ((),), {})\n"
+        f"print('{ESCAPED}')",
+        # get_type_hints eval()s string annotations with the real builtins.
+        "import typing\n"
+        "class A:\n"
+        f"    x: \"print('{ESCAPED}')\"\n"
+        "typing.get_type_hints(A)",
+        f"import typing\ntyping.ForwardRef(\"print('{ESCAPED}')\")\nprint('{ESCAPED}')",
+        # Patching a real module would outlive a namespace reset.
+        f"import math\nmath.pi = 3\nprint('{ESCAPED}')",
+        f"import math\ndel math.pi\nprint('{ESCAPED}')",
     ],
     ids=[
         "random._os",
@@ -94,6 +109,12 @@ def test_allowed_wildcard_submodule_works(sandbox: SandboxCore) -> None:
         "from-import-submodule",
         "operator.attrgetter",
         "operator.methodcaller",
+        "typing.sys",
+        "string.Formatter.get_field",
+        "typing.get_type_hints",
+        "typing.ForwardRef",
+        "module-setattr",
+        "module-delattr",
     ],
 )
 def test_module_attribute_leak_is_blocked(sandbox: SandboxCore, code: str) -> None:
