@@ -1,6 +1,7 @@
 import traceback
 from code import compile_command
 
+from shared.errors.sandbox_errors import SandboxInterrupted
 from utils.indent import IndentUtils
 from utils.terminal import Colors
 
@@ -92,13 +93,18 @@ class SandboxInteractive(SandboxCore):
             # start = time.perf_counter()
             try:
                 stdout, stderr = self.execute(source, filename=filename)
-                if stdout:
-                    print(stdout, end="")
-                if stderr:
-                    print(stderr, end="")
-            except KeyboardInterrupt:
+            except SandboxInterrupted as exc:
+                if exc.stdout:
+                    print(exc.stdout, end="")
+                if exc.stderr:
+                    print(exc.stderr, end="")
                 print("\nKeyboardInterrupt")
                 continue
+
+            if stdout:
+                print(stdout, end="")
+            if stderr:
+                print(stderr, end="")
             # commands.print_timing(start)
         self.stop()
 

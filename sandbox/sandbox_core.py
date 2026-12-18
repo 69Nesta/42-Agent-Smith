@@ -7,7 +7,7 @@ from multiprocessing import Pipe
 from multiprocessing.connection import Connection
 from typing import ClassVar
 
-from shared.errors import SandboxWorkerError
+from shared.errors import SandboxInterrupted, SandboxWorkerError
 
 from .errors import WorkerErrors
 from .sandbox_config import SandboxConfig
@@ -56,7 +56,7 @@ class SandboxCore:
                 )
             msg = parent_conn.recv()
         except (EOFError, OSError) as e:
-            exitcode: int | None = self.worker.exitcode  # read before _kill() clears it
+            exitcode: int | None = self.worker.exitcode
             self._kill()
             raise SandboxWorkerError(
                 WorkerErrors.worker_start_failed(
@@ -97,9 +97,6 @@ class SandboxCore:
 
         while True:
             try:
-                # if interrupted:
-                #     print("\nKeyboardInterrupt")
-                #     break
                 left = deadline - time.monotonic()
                 if left <= 0 or not conn.poll(left):
                     self._kill_and_respawn()
@@ -122,9 +119,8 @@ class SandboxCore:
                         stderr.write(WorkerErrors.protocol_error(other))
                         break
             except KeyboardInterrupt as e:
-                # interrupted = True
                 self._interrupt_worker(stdout, stderr)
-                raise KeyboardInterrupt from e
+                raise SandboxInterrupted(stdout.getvalue(), stderr.getvalue()) from e
 
         return stdout.getvalue(), stderr.getvalue()
 
