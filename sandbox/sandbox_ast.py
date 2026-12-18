@@ -1,5 +1,4 @@
 import ast
-from typing import cast
 
 from shared.errors import SandboxSecurityError
 
@@ -41,7 +40,7 @@ class SandboxAstValidator(ast.NodeVisitor):
     def __init__(self) -> None:
         self.errors: list[str] = []
 
-    def _deny(self, node: ast.expr, reason: str) -> None:
+    def _deny(self, node: ast.expr | ast.stmt, reason: str) -> None:
         self.errors.append(f"line {node.lineno}: {reason}")
 
     def visit_Attribute(self, node: ast.Attribute) -> None:
@@ -62,7 +61,7 @@ class SandboxAstValidator(ast.NodeVisitor):
         for alias in node.names:
             if alias.name.startswith("_"):
                 self._deny(
-                    cast(ast.Attribute, node),
+                    node,
                     f"import of private name '{alias.name}' is not allowed",
                 )
         self.generic_visit(node)
