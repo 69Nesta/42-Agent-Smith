@@ -6,6 +6,7 @@ from typing import Any
 
 from .safe_builtins import SAFE_BUILTINS
 from .sandbox_config import SandboxConfig
+from .sandbox_proxy_module import SandboxProxyModule
 
 
 class Namespace:
@@ -44,21 +45,22 @@ class Namespace:
         locals: Mapping[str, object] | None = None,
         fromlist: Sequence[str] | None = (),
         level: int = 0,
-    ) -> ModuleType:
+    ) -> SandboxProxyModule:
         if level != 0:
             raise ImportError(
                 f"Relative imports are not allowed (attempted to import '{name}').",
                 name=name,
             )
 
-        is_allowed: bool = any(
-            fnmatch(name, pattern) for pattern in self.config.authorized_imports
-        )
-        if not is_allowed:
+        if not self._is_allowed(name):
             raise ImportError(
                 f"Import of module '{name}' is not allowed in this environment.",
                 name=name,
             )
-        return __import__(
+        module: ModuleType = __import__(
             name, globals=globals, locals=locals, fromlist=fromlist, level=level
         )
+        return SandboxProxyModule(module, self._is_allowed)
+
+    def _is_allowed(self, name: str) -> bool:
+        return any(fnmatch(name, pattern) for pattern in self.config.authorized_imports)
