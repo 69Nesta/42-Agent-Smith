@@ -151,6 +151,7 @@ class SandboxCore:
                 if msg["type"] in ("stdout", "stderr"):
                     (stdout if msg["type"] == "stdout" else stderr).write(msg["data"])
                 elif msg["type"] == "done":
+                    stderr.write(msg["error"] or "")
                     return
         except (EOFError, OSError):
             pass

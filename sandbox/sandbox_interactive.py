@@ -94,11 +94,11 @@ class SandboxInteractive(SandboxCore):
             try:
                 stdout, stderr = self.execute(source, filename=filename)
             except SandboxInterrupted as exc:
+                print()
                 if exc.stdout:
                     print(exc.stdout, end="")
                 if exc.stderr:
                     print(exc.stderr, end="")
-                print("\nKeyboardInterrupt")
                 continue
 
             if stdout:
