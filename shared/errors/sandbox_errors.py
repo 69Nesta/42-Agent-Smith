@@ -14,3 +14,7 @@ class SandboxInterrupted(KeyboardInterrupt):
         super().__init__(*args)
         self.stdout = stdout
         self.stderr = stderr
+
+
+class SandboxSecurityError(Exception):
+    """Sandboxed code uses a forbidden construct."""

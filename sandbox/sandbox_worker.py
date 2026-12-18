@@ -1,10 +1,14 @@
 import signal
 import sys
 import traceback
+from ast import Module
 from contextlib import redirect_stderr, redirect_stdout
 from multiprocessing.connection import Connection
 from multiprocessing.context import SpawnProcess
 from types import CodeType, FrameType
+
+from sandbox.sandbox_ast import SandboxAstValidator
+from shared.errors import SandboxSecurityError
 
 from .errors import NamespaceErrors, WorkerErrors
 from .sandbox_config import SandboxConfig
@@ -54,7 +58,8 @@ class SandboxWorker(SpawnProcess):
         signal.signal(signal.SIGALRM, self._handle_timeout)
         interrupted: bool = False
         try:
-            compiled_code: CodeType = compile(code, filename, "exec")
+            tree: Module = SandboxAstValidator.validate(code, filename)
+            compiled_code: CodeType = compile(tree, filename, "exec")
             with (
                 memory_limit(self.config.max_memory_mb),
                 redirect_stdout(stdout),
@@ -68,6 +73,8 @@ class SandboxWorker(SpawnProcess):
             error = "KeyboardInterrupt: execution was interrupted by the user.\n"
         except SyntaxError as e:
             error = "".join(traceback.format_exception_only(type(e), e))
+        except SandboxSecurityError as e:
+            error = WorkerErrors.security_error(e)
         except TimeoutError:
             error = WorkerErrors.soft_timeout(
                 self.config.max_execution_time_seconds, stdout.has_output

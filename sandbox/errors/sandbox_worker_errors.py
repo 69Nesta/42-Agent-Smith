@@ -7,6 +7,8 @@ requires explicit feedback so the model never has to guess what happened.
 
 import signal
 
+from shared.errors import SandboxSecurityError
+
 _NAMESPACE_KEPT: str = "Variables defined in previous steps are still available."
 _NAMESPACE_RESET: str = (
     "The sandbox was restarted: ALL variables, functions and imports from "
@@ -132,6 +134,10 @@ class WorkerErrors:
             "Print a smaller part (e.g. slice the data or read fewer lines) to "
             "see the rest.]\n"
         )
+
+    @staticmethod
+    def security_error(e: SandboxSecurityError) -> str:
+        return f"SecurityError: this code was rejected before running:\n{e}\n"
 
     @staticmethod
     def _describe_exit(exitcode: int | None) -> str:
