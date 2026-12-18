@@ -93,13 +93,13 @@ class SandboxCore:
 
         conn.send({"type": "exec", "code": code, "filename": filename})
         deadline: float = time.monotonic() + limit + 1.0
-        interrupted: bool = False
+        # interrupted: bool = False
 
         while True:
             try:
-                if interrupted:
-                    print("\nKeyboardInterrupt")
-                    break
+                # if interrupted:
+                #     print("\nKeyboardInterrupt")
+                #     break
                 left = deadline - time.monotonic()
                 if left <= 0 or not conn.poll(left):
                     self._kill_and_respawn()
@@ -114,16 +114,17 @@ class SandboxCore:
                     case "stderr":
                         stderr.write(msg.get("data"))
                     case "done":
-                        if msg.get("error"):
+                        if msg["error"]:
                             stderr.write(msg.get("error"))
                         break
                     case other:
                         self._kill_and_respawn()
                         stderr.write(WorkerErrors.protocol_error(other))
                         break
-            except KeyboardInterrupt:
-                interrupted = True
+            except KeyboardInterrupt as e:
+                # interrupted = True
                 self._interrupt_worker(stdout, stderr)
+                raise KeyboardInterrupt from e
 
         return stdout.getvalue(), stderr.getvalue()
 

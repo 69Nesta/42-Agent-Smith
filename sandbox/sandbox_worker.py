@@ -9,7 +9,7 @@ from types import CodeType, FrameType
 from .errors import NamespaceErrors, WorkerErrors
 from .sandbox_config import SandboxConfig
 from .sandbox_namespace import Namespace
-from .utils import PipeStream, memory_limit
+from .utils import PipeStream, memory_limit, send_through_conn
 
 
 class SandboxWorker(SpawnProcess):
@@ -86,13 +86,14 @@ class SandboxWorker(SpawnProcess):
             stdout.flush()
             stderr.flush()
 
-        self.conn.send(
+        send_through_conn(
+            self.conn,
             {
                 "type": "done",
                 "error": error,
                 "final_answer": final_answer,
                 "interrupted": interrupted,
-            }
+            },
         )
 
     def _handle_timeout(self, _signum: int, _frame: FrameType | None) -> None:

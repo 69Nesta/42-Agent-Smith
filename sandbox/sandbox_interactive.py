@@ -90,11 +90,15 @@ class SandboxInteractive(SandboxCore):
             lines.clear()
 
             # start = time.perf_counter()
-            stdout, stderr = self.execute(source, filename=filename)
-            if stdout:
-                print(stdout, end="")
-            if stderr:
-                print(stderr, end="")
+            try:
+                stdout, stderr = self.execute(source, filename=filename)
+                if stdout:
+                    print(stdout, end="")
+                if stderr:
+                    print(stderr, end="")
+            except KeyboardInterrupt:
+                print("\nKeyboardInterrupt")
+                continue
             # commands.print_timing(start)
         self.stop()
 
