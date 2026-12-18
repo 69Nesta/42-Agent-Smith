@@ -94,7 +94,7 @@ class SandboxWorker(SpawnProcess):
         except ImportError as e:
             error = NamespaceErrors.import_error(e)
         except Exception:
-            error = self._format_error(filename)
+            error = self._format_error()
         finally:
             self._running = False
             signal.alarm(0)
@@ -122,7 +122,7 @@ class SandboxWorker(SpawnProcess):
             raise KeyboardInterrupt
 
     @staticmethod
-    def _format_error(filename: str) -> str:
+    def _format_error() -> str:
         """Format the current exception, without the sandbox's own frames."""
         etype, exc, tb = sys.exc_info()
         frames = [
